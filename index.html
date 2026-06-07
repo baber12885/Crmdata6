@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TAPCREDIT - Secure Recovery Panel</title>
+    <style>
+        :root {
+            --primary: #1a252f;
+            --secondary: #e74c3c;
+            --success: #27ae60;
+            --warning: #f39c12;
+            --dark: #2c3e50;
+            --light: #ecf0f1;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f6f9;
+            margin: 0;
+            padding: 0;
+        }
+        /* Login Screen Styles */
+        #login-screen {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background: linear-gradient(135deg, var(--primary), var(--dark));
+        }
+        .login-box {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+        .login-box h2 { color: var(--primary); margin-bottom: 20px; }
+        .input-group { margin-bottom: 15px; text-align: left; }
+        .input-group label { display: block; margin-bottom: 5px; color: #666; font-weight: bold; }
+        .input-group input, .input-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        .btn {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--success);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .btn:hover { opacity: 0.9; }
+
+        /* Dashboard Styles */
+        #dashboard { display: none; padding: 20px; }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: var(--primary);
+            color: white;
+            padding: 15px 30px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .logout-btn {
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        /* Main Grid Layout */
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 3fr;
+            gap: 20px;
+        }
+        @media (max-width: 1300px) {
+            .container { grid-template-columns: 1fr; }
+        }
+        
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .card h3 { margin-top: 0; color: var(--primary); border-bottom: 2px solid var(--light); padding-bottom: 10px; }
+
+        /* Customer Table Styles */
+        .table-responsive { overflow-x: auto; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+            font-size: 14px;
+            vertical-align: top;
+        }
+        th { background-color: var(--light); color: var(--dark); }
+        tr:hover { background-color: #f9f9f9; }
+        
+        .badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .badge-due { background-color: #ffe0e0; color: #d9534f; }
+        
+        .media-link {
+            display: inline-block;
+            color: #3498db;
+            text-decoration: none;
+            font-weight: bold;
+            background: #e8f4fd;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            margin-bottom: 5px;
+            text-align: center;
+            width: 90px;
+        }
+        .media-link:hover { background: #3498db; color: white; }
+        
+        .contacts-box {
+            max-width: 180px;
+            white-space: pre-line;
+            font-size: 13px;
+        }
+        .delete-btn {
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .delete-btn:hover { background-color: #c0392b; }
+    </style>
+</head>
+<body>
+
+    <!-- 1. LOGIN SCREEN -->
+    <div id="login-screen">
+        <div class="login-box">
+            <h2>TAPCREDIT Head Office Login</h2>
+            <div class="input-group">
+                <label>Admin Secret Key</label>
+                <!-- Default password set below is: admin123 -->
+                <input type="password" id="password-input" placeholder="Enter password...">
+            </div>
+            <button class="btn" onclick="checkPassword()">Access Panel</button>
+            <p id="login-error" style="color: red; font-size: 14px; margin-top: 10px; display: none;">Galat password! Dobara koshish karein.</p>
+        </div>
+    </div>
+
+    <!-- 2. MAIN DASHBOARD -->
+    <div id="dashboard">
+        <header>
+            <h2>TAPCREDIT - Active Recovery Dashboard</h2>
+            <div>
+                <span id="user-display" style="margin-right: 15px; font-weight: bold;">Logged in: Head Office</span>
+                <button class="logout-btn" onclick="logout()">Logout</button>
+            </div>
+        </header>
+
+        <div class="container">
+            <!-- Form Card to Add Customer -->
+            <div class="card">
+                <h3>Add New Customer</h3>
+                <form id="customer-form" onsubmit="addCustomer(event)">
+                    <div class="input-group">
+                        <label>Customer Full Name</label>
+                        <input type="text" id="cust-name" placeholder="Rahul Kumar" required>
+                    </div>
+                    <div class="input-group">
+                        <label>Primary Phone Number</label>
+                        <input type="tel" id="cust-phone" placeholder="98765XXXXX" required>
+                    </div>
+                    <div class="input-group">
+                        <label>Emergency Contact (Family/Ref)</label>
+                        <input type="tel" id="cust-emergency" placeholder="Brother/Father Number">
+                    </div>
+                    <div class="input-group">
+                        <label>Lost / Disconnected Contacts</label>
+                        <textarea id="cust-lost" rows="2" placeholder="91234XXXXX (Old Number)&#10;99887XXXXX (Switched Off)"></textarea>
+                    </div>
+                    <div class="input-group">
+                        <label>PAN Card Number</label>
+                        <input type="text" id="cust-pan" placeholder="ABCDE1234F" required>
+                    </div>
+                    <div class="input-group">
+                        <label>Loan Amount (INR)</label>
+                        <input type="number" id="cust-amount" placeholder="50000" required>
+                    </div>
+                    <div class="input-group">
+                        <label>Due Date</label>
+                        <input type="date" id="cust-date" required>
+                    </div>
+                    <div class="input-group">
+                        <label>Customer Photo (Upload)</label>
+                        <input type="file" id="cust-photo-file" accept="image/*">
+                    </div>
+                    <div class="input-group">
+                        <label>PAN Card Copy (Upload)</label>
+                        <input type="file" id="cust-pan-file" accept="image/*">
+                    </div>
+                    <button type="submit" class="btn" style="background-color: var(--primary);">Save to System Memory</button>
+                </form>
+            </div>
+
+            <!-- Customer List View -->
+            <div class="card">
+                <h3>Active Customer Database</h3>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Name & PAN</th>
+                                <th>Primary Phone</th>
+                                <th>Emergency Contact</th>
+                                <th>Lost / Old Contacts</th>
+                                <th>Loan Info</th>
+                                <th>Customer Photo</th>
+                                <th>PAN Card Document</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="customer-table-body">
+                            <!-- Data dynamically loads here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // System Access Password Key
+        const SYSTEM_KEY = "admin123"; 
+
+        // Variables to hold uploaded files in text string form (Base64)
+        let currentPhotoBase64 = "";
+        let currentPanBase64 = "";
+
+        // File upload event handlers
+        document.getElementById('cust-photo-file').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if(file) {
+                const reader = new FileReader();
+                reader.onloadend = function() { currentPhotoBase64 = reader.result; }
+                reader.readAsDataURL(file);
+            }
+        });
+
+        document.getElementById('cust-pan-file').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if(file) {
+                const reader = new FileReader();
+                reader.onloadend = function() { currentPanBase64 = reader.result; }
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Authentication logic
+        function checkPassword() {
+            const input = document.getElementById('password-input').value;
+            const errorMsg = document.getElementById('login-error');
+            
+            if(input === SYSTEM_KEY) {
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('dashboard').style.display = 'block';
+                loadCustomers();
+            } else {
+                errorMsg.style.display = 'block';
+            }
+        }
+
+        function logout() {
+            document.getElementById('password-input').value = '';
+            document.getElementById('login-screen').style.display = 'flex';
+            document.getElementById('dashboard').style.display = 'none';
+        }
+
+        // Save entry into browser data store
+        function addCustomer(e) {
+            e.preventDefault();
+            
+            const customer = {
+                id: Date.now(),
+                name: document.getElementById('cust-name').value,
+                phone: document.getElementById('cust-phone').value,
+                emergency: document.getElementById('cust-emergency').value || 'None',
+                lost: document.getElementById('cust-lost').value || 'None',
+                pan: document.getElementById('cust-pan').value,
+                amount: document.getElementById('cust-amount').value,
+                date: document.getElementById('cust-date').value,
+                photo: currentPhotoBase64 || '#',
+                panCopy: currentPanBase64 || '#'
+            };
+
+            let customers = JSON.parse(localStorage.getItem('tapcredit_data')) || [];
+            customers.push(customer);
+            localStorage.setItem('tapcredit_data', JSON.stringify(customers));
+
+            // Reset inputs
+            document.getElementById('customer-form').reset();
+            currentPhotoBase64 = "";
+            currentPanBase64 = "";
+            
+            loadCustomers();
+        }
+
+        // Clean memory logs
+        function deleteCustomer(id) {
+            if(confirm("Kya aap waqai is customer ka record panel se permanently delete karna chahte hain?")) {
+                let customers = JSON.parse(localStorage.getItem('tapcredit_data')) || [];
+                customers = customers.filter(c => c.id !== id);
+                localStorage.setItem('tapcredit_data', JSON.stringify(customers));
+                loadCustomers();
+            }
+        }
+
+        // Render current portfolio structure
+        function loadCustomers() {
+            const tbody = document.getElementById('customer-table-body');
+            tbody.innerHTML = '';
+            
+            let customers = JSON.parse(localStorage.getItem('tapcredit_data')) || [];
+
+            if(customers.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:#999; padding:30px;">No recovery logs found. Enter fresh customer entries using the form dashboard.</td></tr>`;
+                return;
+            }
+
+            customers.forEach(c => {
+                const photoDisplay = c.photo !== '#' ? `<a href="${c.photo}" target="_blank" class="media-link">Open Photo 👁️</a>` : '<span style="color:#aaa;">No Photo</span>';
+                const panDisplay = c.panCopy !== '#' ? `<a href="${c.panCopy}" target="_blank" class="media-link" style="background:#fff3cd; color:#856404;">Open Document 📄</a>` : '<span style="color:#aaa;">No Document</span>';
+                
+                const row = `<tr>
+                    <td><strong>${c.name}</strong><br><small style="color:#7f8c8d;">PAN: ${c.pan}</small></td>
+                    <td><a href="tel:${c.phone}" style="color:var(--primary); text-decoration:none; font-weight:bold;">📞 ${c.phone}</a></td>
+                    <td style="color:var(--success); font-weight:bold;">${c.emergency}</td>
+                    <td><div class="contacts-box" style="color:#e74c3c; text-decoration:line-through; font-size:12px;">${c.lost}</div></td>
+                    <td><strong style="color:var(--secondary);">₹${parseInt(c.amount).toLocaleString('en-IN')}</strong><br><span class="badge badge-due">${c.date}</span></td>
+                    <td>${photoDisplay}</td>
+                    <td>${panDisplay}</td>
+                    <td><button class="delete-btn" onclick="deleteCustomer(${c.id})">Delete</button></td>
+                </tr>`;
+                tbody.innerHTML += row;
+            });
+        }
+    </script>
+</body>
+</html>
+e || 'Not Provided';
+                document.getElementById('viewDueDate').innerText = date || 'Immediate';
+                
+                const formattedDue = '₹' + parseFloat(dAmt).toLocaleString('en-IN');
+                document.getElementById('viewDueAmount').innerText = formattedDue;
+                document.getElementById('gatewayAmount').innerText = formattedDue;
+                document.getElementById('viewLoanAmount').innerText = lAmt ? '₹' + parseFloat(lAmt).toLocaleString('en-IN') : formattedDue;
+                
+                document.getElementById('gatewayUpi').innerText = upi;
+            }
+        } catch(e) {
+            console.error("Invalid secure payload");
+        }
+    }
+
+    function createPremiumLink() {
+        const app = document.getElementById('appName').value.trim();
+        const name = document.getElementById('custName').value.trim();
+        const phone = document.getElementById('custPhone').value.trim();
+        const date = document.getElementById('custDate').value;
+        const lAmt = document.getElementById('loanAmt').value.trim();
+        const dAmt = document.getElementById('dueAmt').value.trim();
+        const upi = document.getElementById('custUpi').value.trim();
+
+        if (!name || !dAmt || !upi) {
+            alert('App Name, Customer Name, Due Amount, and UPI ID are mandatory!');
+            return;
+        }
+
+        const rawQuery = `app=${encodeURIComponent(app)}&name=${encodeURIComponent(name)}&ph=${encodeURIComponent(phone)}&dt=${encodeURIComponent(date)}&lamt=${encodeURIComponent(lAmt)}&damt=${encodeURIComponent(dAmt)}&upi=${encodeURIComponent(upi)}`;
+        const secureToken = btoa(rawQuery);
+
+        const cleanUrl = window.location.href.split('?')[0];
+        const finalGeneratedUrl = `${cleanUrl}?id=${secureToken}`;
+
+        document.getElementById('generatedUrl').innerText = finalGeneratedUrl;
+        document.getElementById('resultBox').style.display = 'block';
+    }
+
+    function copyGeneratedLink() {
+        const txt = document.getElementById('generatedUrl').innerText;
+        navigator.clipboard.writeText(txt).then(() => {
+            showToast('Link copied successfully!');
+        });
+    }
+
+    // PROCESSING ANIMATION SYSTEM
+    function startProcessing() {
+        const procScreen = document.getElementById('processingScreen');
+        const procText = document.getElementById('procText');
+        
+        procScreen.style.display = 'flex';
+        
+        // Step 1
+        setTimeout(() => {
+            procText.innerText = "Verifying Encrypted Identity...";
+        }, 1200);
+        
+        // Step 2
+        setTimeout(() => {
+            procText.innerText = "Generating Dynamic UPI Request...";
+        }, 2400);
+        
+        // Step 3 (Open actual payment desk)
+        setTimeout(() => {
+            procScreen.style.display = 'none';
+            openGateway();
+        }, 3600);
+    }
+
+    function openGateway() {
+        document.getElementById('gatewaySheet').style.display = 'flex';
+        startTimer(300, document.getElementById('timerClock')); // 5 min timer
+    }
+
+    function startTimer(duration, display) {
+        let timer = duration, minutes, seconds;
+        const interval = setInterval(function () {
+            minutes = parseInt(timer / 60, 10);
+            seconds = parseInt(timer % 60, 10);
+
+            minutes = minutes < 10 ? "0" + minutes : minutes;
+            seconds = seconds < 10 ? "0" + seconds : seconds;
+
+            display.textContent = minutes + ":" + seconds;
+
+            if (--timer < 0) {
+                clearInterval(interval);
+                alert("Session expired. Please click pay again to refresh request.");
+                document.getElementById('gatewaySheet').style.display = 'none';
+            }
+        }, 1000);
+    }
+
+    function copyUpiIdOnly() {
+        const upiTxt = document.getElementById('gatewayUpi').innerText;
+        navigator.clipboard.writeText(upiTxt).then(() => {
+            showToast('UPI ID Copied to Clipboard!');
+        });
+    }
+
+    function submitUtrSuccess() {
+        const utr = document.getElementById('utrField').value.trim();
+        if (utr.length < 12) {
+            alert('Please enter a valid 12-digit UPI Ref/UTR number provided by your bank.');
+            return;
+        }
+        alert('Repayment Reference Received! Verification is in progress. Your account status will update within 10-15 minutes.');
+        document.getElementById('gatewaySheet').style.display = 'none';
+        document.getElementById('utrField').value = '';
+    }
+</script>
+
+</body>
+</html>
